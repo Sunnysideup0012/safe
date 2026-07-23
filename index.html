@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초등 3학년 여름방학 안전 퀴즈</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* STREAMING_CHUNK:Styling the interface... */
+        body {
+            font-family: 'Nanum Gothic', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+            min-height: 100vh;
+        }
+        .font-gaegu { font-family: 'Gaegu', cursive; }
+        .quiz-card {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .option-btn {
+            transition: transform 0.1s ease, background-color 0.2s ease;
+        }
+        .option-btn:active { transform: scale(0.98); }
+        
+        /* 인증서 전용 스타일 */
+        #certificate {
+            background-color: white;
+            border: 15px double #0284c7;
+            position: relative;
+        }
+        #certificate::before {
+            content: "";
+            position: absolute;
+            top: 10px; left: 10px; right: 10px; bottom: 10px;
+            border: 2px solid #0ea5e9;
+            pointer-events: none;
+        }
+        .stamp {
+            border: 3px solid #ef4444;
+            color: #ef4444;
+            transform: rotate(-15deg);
+            display: inline-block;
+            padding: 5px 10px;
+            font-weight: bold;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center">
+
+    <div id="app" class="max-w-2xl w-full">
+        <!-- STREAMING_CHUNK:Initializing main layout... -->
+        
+        <!-- 1. 이름 입력 화면 -->
+        <div id="start-screen" class="bg-white rounded-3xl p-8 text-center quiz-card">
+            <h1 class="text-4xl font-extrabold text-sky-600 mb-4 font-gaegu">☀️ 즐거운 여름방학 안전 퀴즈</h1>
+            <p class="text-gray-600 mb-8">방학을 안전하게 보내기 위한 준비가 되었나요?<br>이름을 입력하고 시작해 봅시다!</p>
+            <input type="text" id="userName" placeholder="이름을 입력하세요" class="w-full p-4 border-2 border-sky-200 rounded-xl mb-6 text-xl focus:outline-none focus:border-sky-500 text-center">
+            <button onclick="startQuiz()" class="w-full bg-sky-500 hover:bg-sky-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg transition-colors">
+                퀴즈 시작하기!
+            </button>
+        </div>
+
+        <!-- 2. 퀴즈 진행 화면 -->
+        <div id="quiz-screen" class="hidden">
+            <div class="bg-white rounded-3xl p-8 quiz-card">
+                <div class="flex justify-between items-center mb-6">
+                    <span id="progress" class="bg-sky-100 text-sky-700 px-4 py-2 rounded-full font-bold">문제 1 / 20</span>
+                    <span id="timer" class="text-gray-400 text-sm italic font-gaegu text-xl">안전하게 생각해요!</span>
+                </div>
+                <h2 id="questionText" class="text-2xl font-bold text-gray-800 mb-8 leading-snug">질문이 여기에 표시됩니다.</h2>
+                <div id="optionsContainer" class="space-y-4">
+                    <!-- 버튼들이 동적으로 생성됨 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 결과/피드백 모달 -->
+        <div id="feedback-overlay" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div id="feedback-card" class="bg-white rounded-3xl p-8 max-w-md w-full text-center">
+                <div id="feedback-icon" class="text-6xl mb-4">✅</div>
+                <h3 id="feedback-title" class="text-2xl font-bold mb-4">정답입니다!</h3>
+                <p id="feedback-reason" class="text-gray-600 mb-8 leading-relaxed">해설이 여기에 표시됩니다.</p>
+                <button onclick="nextQuestion()" class="w-full bg-sky-500 text-white font-bold py-3 rounded-xl hover:bg-sky-600">
+                    다음 문제로 이동
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. 인증서 화면 -->
+        <div id="result-screen" class="hidden">
+            <div id="certificate" class="p-8 md:p-12 text-center rounded-sm">
+                <h1 class="text-4xl font-extrabold text-gray-800 mb-8 font-gaegu underline decoration-sky-300">안전교육 이수 인증서</h1>
+                <p class="text-xl mb-4">성 명 : <span id="cert-name" class="font-bold underline">홍길동</span></p>
+                <p class="text-lg text-gray-700 leading-loose mb-12">
+                    위 학생은 초등학교 3학년 여름방학 사전 안전교육을 성실히 이수하였으며,<br>
+                    총 20문제 중 <span id="cert-score" class="font-bold text-sky-600">0</span>문제를 맞혔으므로<br>
+                    본 인증서를 수여합니다.
+                </p>
+                <div class="mb-12">
+                    <p class="text-2xl font-bold text-sky-700 mb-2">평가 등급: <span id="cert-grade">보통</span></p>
+                    <p id="cert-comment" class="text-gray-500 italic">"안전 수칙을 잘 지키는 어린이가 됩시다!"</p>
+                </div>
+                <div class="flex justify-between items-end px-4">
+                    <div class="text-left text-sm text-gray-500">
+                        발행일: <span id="cert-date">2024년 7월 20일</span>
+                    </div>
+                    <div class="stamp">참 잘했어요</div>
+                </div>
+                <div class="mt-12 pt-8 border-t border-gray-100">
+                    <p class="text-xl font-bold font-gaegu text-gray-400">행복 초등학교 교실</p>
+                </div>
+            </div>
+            <button onclick="location.reload()" class="w-full mt-8 bg-gray-500 text-white font-bold py-4 rounded-xl hover:bg-gray-600 transition-colors">
+                다시 풀어보기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* STREAMING_CHUNK:Defining questions and logic... */
+        const questions = [
+            {
+                q: "여름방학 계획을 세울 때 가장 중요한 마음가짐은 무엇일까요?",
+                a: ["하루 종일 잠만 자기", "스스로 목표를 정하고 시간을 관리하기", "친구 숙제 대신 해주기", "무조건 학원만 많이 가기"],
+                correct: 1,
+                reason: "방학은 보람 있게 보내기 위해 스스로 계획을 세우고 목표를 달성하는 능력을 기르는 기간입니다."
+            },
+            {
+                q: "외출할 때 부모님께 말씀드려야 할 내용이 아닌 것은?",
+                a: ["누구와 가는지", "몇 시에 돌아오는지", "어디에 가는지", "친구의 성적"],
+                correct: 3,
+                reason: "안전을 위해 어디서, 누구와, 언제까지 있을지 알리는 것은 필수입니다."
+            },
+            {
+                q: "실종 예방을 위해 기억하고 있어야 할 정보가 아닌 것은?",
+                a: ["부모님 성함", "자신의 이름과 나이", "좋아하는 게임 캐릭터 이름", "집 전화번호와 주소"],
+                correct: 2,
+                reason: "위급 상황 시 경찰이나 어른에게 알려줄 수 있도록 자신의 인적사항과 부모님 연락처를 꼭 외워야 합니다."
+            },
+            {
+                q: "모르는 사람이 맛있는 것을 사준다며 같이 가자고 할 때 올바른 행동은?",
+                a: ["과자만 받고 따라간다", "감사하다고 인사하고 따라간다", "'안 돼요, 싫어요!'라고 크게 외치고 사람이 많은 곳으로 피한다", "가만히 있는다"],
+                correct: 2,
+                reason: "유괴 예방을 위해 단호하게 거절하고 도움을 요청해야 합니다."
+            },
+            {
+                q: "성폭력 위급 상황 시, 범인을 자극하지 않으면서 자리를 피하는 핑계로 알맞은 것은?",
+                a: ["'배가 아파서 화장실에 가야 해요'", "'싸움 잘해요?'라고 묻기", "'같이 놀아요'라고 하기", "범인 얼굴을 빤히 쳐다보기"],
+                correct: 0,
+                reason: "위험을 감지했을 때 몸이 아프거나 화장실이 급하다는 등의 핑계로 그 자리를 빨리 벗어나는 것이 지혜롭습니다."
+            },
+            {
+                q: "주위 사람이 내 몸을 만져서 기분이 나쁠 때 해야 할 말은?",
+                a: ["참는다", "웃는다", "'싫어요, 하지 마세요, 안 돼요!'라고 분명히 말한다", "같이 만진다"],
+                correct: 2,
+                reason: "나의 몸은 소중합니다. 싫은 느낌이 들 때는 분명하게 거절 의사를 밝혀야 합니다."
+            },
+            {
+                q: "학교폭력이나 괴롭힘을 당했을 때 신고하는 전화번호는?",
+                a: ["117", "110", "114", "100"],
+                correct: 0,
+                reason: "학교폭력 신고센터는 117입니다. 혼자 고민하지 말고 도움을 요청하세요."
+            },
+            {
+                q: "친구를 놀리거나 따돌리는 행동에 대한 설명으로 옳은 것은?",
+                a: ["친해서 장난치는 것이다", "학교폭력에 해당하므로 절대 하면 안 된다", "재미있으면 해도 된다", "나중에 사과하면 상관없다"],
+                correct: 1,
+                reason: "내가 싫어하는 행동은 남도 싫어합니다. 남의 처지를 헤아리는 마음이 필요합니다."
+            },
+            {
+                q: "교통안전을 위해 자전거나 킥보드를 탈 때 반드시 해야 할 일은?",
+                a: ["둘이서 같이 타기", "차도에서 빠르게 달리기", "헬멧(안전모)과 보호장구 착용하기", "슬리퍼 신고 타기"],
+                correct: 2,
+                reason: "자전거나 킥보드 사용 시 머리와 몸을 보호하기 위해 헬멧과 무릎 보호대 등을 꼭 착용해야 합니다."
+            },
+            {
+                q: "횡단보도를 건널 때 가장 안전한 방법은?",
+                a: ["초록불이 켜지자마자 뛴다", "녹색 신호등을 확인하고 차가 멈췄는지 본 후 손을 들고 건넌다", "핸드폰을 보며 건넌다", "빨간불이라도 차가 없으면 건넌다"],
+                correct: 1,
+                reason: "신호등만 믿지 말고 실제로 차가 멈추었는지 눈으로 확인하는 습관이 중요합니다."
+            },
+            {
+                q: "폭염 주의보가 내렸을 때 가장 무더운 시간(14:00~17:00)에는 어떻게 해야 할까요?",
+                a: ["밖에서 축구하기", "야외 활동을 자제하고 시원한 실내에서 휴식하기", "검은색 옷 입고 산책하기", "찬물을 쉬지 않고 계속 마시기"],
+                correct: 1,
+                reason: "오후 2시부터 5시는 햇볕이 가장 강해 일사병 위험이 높으므로 외출을 피해야 합니다."
+            },
+            {
+                q: "여름철 더위를 이기기 위해 마시는 음료로 가장 좋은 것은?",
+                a: ["탄산음료", "커피", "시원하고 깨끗한 물", "설탕이 많이 든 주스"],
+                correct: 2,
+                reason: "카페인이나 설탕이 든 음료보다 깨끗한 물을 조금씩 자주 마시는 것이 건강에 가장 좋습니다."
+            },
+            {
+                q: "번개(낙뢰)가 칠 때 실내에서 지켜야 할 행동은?",
+                a: ["TV 안테나 만지기", "전기 제품의 플러그를 빼두고 전기 기구에서 떨어져 있기", "전화기로 수다 떨기", "창문에 바짝 붙어 구경하기"],
+                correct: 1,
+                reason: "낙뢰 시 전류가 전선을 타고 흐를 수 있으므로 가전제품에서 1m 이상 떨어지는 것이 안전합니다."
+            },
+            {
+                q: "태풍이 올 때 실내 안전 수칙으로 옳은 것은?",
+                a: ["창문을 활짝 열어 환기한다", "창문에 바짝 붙어 바깥 상황을 본다", "가스 누출 위험이 있으니 미리 가스 밸브를 잠근다", "촛불을 켜고 있는다"],
+                correct: 2,
+                reason: "가스 사고 예방을 위해 밸브를 잠그고, 유리창 파손 시 파편에 다칠 수 있으므로 창문에서 떨어져야 합니다."
+            },
+            {
+                q: "식중독 예방을 위한 가장 기본적인 수칙은?",
+                a: ["음식을 상온에 오래 두기", "손 씻기를 생활화하고 음식은 익혀 먹기", "유통기한 지난 우유 마시기", "길거리 불량식품 사 먹기"],
+                correct: 1,
+                reason: "여름엔 세균 번식이 빠르므로 손을 자주 씻고 음식은 반드시 끓이거나 익혀서 먹어야 합니다."
+            },
+            {
+                q: "인터넷이나 스마트폰 게임을 할 때 올바른 태도는?",
+                a: ["밤새도록 하기", "요일과 시간을 정해서 약속한 만큼만 하기", "부모님 몰래 결제하기", "악성 댓글 달기"],
+                correct: 1,
+                reason: "중독 예방을 위해 스스로 규칙을 정하고 조절하는 능력이 필요합니다."
+            },
+            {
+                q: "산이나 계곡에서 캠핑할 때 환경을 보호하는 방법은?",
+                a: ["쓰레기 버리고 오기", "샴푸와 세제 많이 사용하기", "쓰레기는 되가져오고 정해진 장소에서만 활동하기", "예쁜 꽃 꺾기"],
+                correct: 2,
+                reason: "자연을 아끼기 위해 쓰레기는 줄이고 되가져오며 샴푸 등 화학제품 사용을 자제해야 합니다."
+            },
+            {
+                q: "물놀이 전 가장 먼저 해야 하는 일은?",
+                a: ["무작정 뛰어들기", "충분한 준비 운동을 하고 손, 발부터 물 적시기", "껌 씹으며 수영하기", "깊은 곳 찾아가기"],
+                correct: 1,
+                reason: "갑작스러운 온도 변화로 인한 경련을 막기 위해 준비운동은 필수입니다."
+            },
+            {
+                q: "물놀이를 할 때 가장 안전한 장비는?",
+                a: ["무거운 튜브", "예쁜 비치볼", "몸에 맞는 구명조끼", "오리발"],
+                correct: 2,
+                reason: "구명조끼는 생명을 지키는 옷입니다. 반드시 몸에 맞게 착용해야 합니다."
+            },
+            {
+                q: "친구가 물에 빠진 것을 보았을 때 올바른 대처는?",
+                a: ["나도 물에 뛰어든다", "모른 척한다", "주변 어른에게 알리고 119에 신고한다", "멀리서 지켜만 본다"],
+                correct: 2,
+                reason: "어린이가 직접 구조하는 것은 매우 위험합니다. 즉시 119 신고와 주변의 도움을 요청해야 합니다."
+            }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let userName = "";
+
+        // STREAMING_CHUNK:Handling UI state changes...
+        function startQuiz() {
+            const nameInput = document.getElementById('userName');
+            if (!nameInput.value.trim()) {
+                alert("이름을 입력해 주세요!");
+                return;
+            }
+            userName = nameInput.value.trim();
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIdx];
+            document.getElementById('progress').innerText = `문제 ${currentIdx + 1} / 20`;
+            document.getElementById('questionText').innerText = q.q;
+            
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = "";
+            
+            q.a.forEach((text, i) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-4 text-left border-2 border-gray-100 rounded-2xl hover:border-sky-300 hover:bg-sky-50 font-medium text-lg text-gray-700";
+                btn.innerText = `${i + 1}. ${text}`;
+                btn.onclick = () => checkAnswer(i);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIdx) {
+            const q = questions[currentIdx];
+            const isCorrect = selectedIdx === q.correct;
+            
+            if (isCorrect) {
+                score++;
+                document.getElementById('feedback-icon').innerText = "✅";
+                document.getElementById('feedback-title').innerText = "참 잘했어요!";
+                document.getElementById('feedback-title').className = "text-2xl font-bold mb-4 text-green-500";
+            } else {
+                document.getElementById('feedback-icon').innerText = "❌";
+                document.getElementById('feedback-title').innerText = "아쉬워요!";
+                document.getElementById('feedback-title').className = "text-2xl font-bold mb-4 text-red-500";
+            }
+            
+            document.getElementById('feedback-reason').innerHTML = `<strong>정답: ${q.a[q.correct]}</strong><br><br>${q.reason}`;
+            document.getElementById('feedback-overlay').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            document.getElementById('feedback-overlay').classList.add('hidden');
+            currentIdx++;
+            
+            if (currentIdx < questions.length) {
+                renderQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('cert-name').innerText = userName;
+            document.getElementById('cert-score').innerText = score;
+            
+            let grade = "";
+            let comment = "";
+            
+            if (score <= 5) {
+                grade = "노력 요함";
+                comment = "안전 수칙을 다시 천천히 읽어보고, 더 조심하는 마음을 가져보아요.";
+            } else if (score <= 10) {
+                grade = "보통";
+                comment = "조금 더 주의 깊게 공부하면 완벽한 안전 지킴이가 될 수 있어요!";
+            } else if (score <= 15) {
+                grade = "우수";
+                comment = "안전에 대해 잘 알고 있군요! 방학 동안 배운 내용을 꼭 실천하세요.";
+            } else {
+                grade = "매우 우수";
+                comment = "완벽합니다! 여러분은 우리 학교 최고의 안전 리더입니다.";
+            }
+            
+            document.getElementById('cert-grade').innerText = grade;
+            document.getElementById('cert-comment').innerText = `"${comment}"`;
+            
+            const now = new Date();
+            document.getElementById('cert-date').innerText = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
+        }
+    </script>
+</body>
+</html>
